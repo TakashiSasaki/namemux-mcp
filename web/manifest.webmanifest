@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "NameMux",
+  "version": "0.3.0",
+  "short_name": "NameMux",
+  "lang": "ja",
+  "description": "DNS、ドメイン登録情報、Onion サービスを確認",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fd",
+  "theme_color": "#4840d4",
+  "prefer_related_applications": false,
+  "related_applications": [{ "platform": "webapp", "url": "/manifest.webmanifest", "id": "/" }],
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icons/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icons/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icons/maskable-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

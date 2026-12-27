@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4840d4">
+  <meta name="description" content="DNS レコードを照会し、Cloudflare と Google の回答を比較。ドメインの登録情報や Onion v3 アドレスも確認できます。">
+  <title>NameMux — DNS・WHOIS・Onion の照会</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><ellipse cx="12" cy="12" rx="4.25" ry="9.4"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6M8 12h8M8 16h6"/></symbol>
+  <symbol id="i-onion" viewBox="0 0 24 24"><path d="M12 1c0 4-9 6-9 13a9 8 0 0 0 18 0c0-7-9-9-9-13ZM12 7c-1 2-5 3-5 7a5 4.5 0 0 0 10 0c0-4-4-5-5-7Zm0 5v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.2 15.2 6 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="i-join" viewBox="0 0 24 24"><path d="m10 6 2-2a5.6 5.6 0 0 1 8 8l-3 3a5.6 5.6 0 0 1-8 0M14 18l-2 2a5.6 5.6 0 0 1-8-8l3-3a5.6 5.6 0 0 1 8 0"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 3.8 5v6c0 5 4 9 8.2 11 4.2-2 8.2-6 8.2-11V5ZM8 12l3 3 5-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1M7 17.5h1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/></symbol>
+</svg>
+<header>
+  <div class="bar wrap">
+    <div class="brand"><a class="logo" href="/" aria-label="NameMux ホーム"><img src="/favicon.svg" width="37" height="37" alt="">NameMux</a>
+      <span id="installed" role="status" hidden>✓ インストール済み</span>
+    </div>
+    <nav aria-label="メニュー">
+      <button id="guide" aria-label="使い方" title="使い方"><svg><use href="#i-help"/></svg><span>使い方</span></button>
+      <button id="install" hidden aria-label="インストール" title="インストール"><svg><use href="#i-install"/></svg><span>インストール</span></button>
+      <button id="connect" class="outline"><svg><use href="#i-join"/></svg>MCP 接続</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <div class="hero">
+    <div><h1>ドメインを調べる</h1>
+    <p>DNS の回答を比較し、登録情報や Onion サービスを確認できます。</p></div>
+    <img src="/globe.svg" alt="" width="460" height="200">
+  </div>
+  <noscript>このページでの照会には JavaScript が必要です。MCP クライアントからは同じホストの /mcp を利用できます。</noscript>
+  <div id="offline" class="notice" hidden>オフラインです。Onion アドレスの形式はこの端末で検証できます。</div>
+  <section class="box work" aria-label="照会">
+    <nav class="tabs" aria-label="照会の種類">
+      <a id="tab-dns" href="#dns" aria-current="page"><svg><use href="#i-globe"/></svg>DNS 照会</a>
+      <a id="tab-registration" href="#registration"><svg><use href="#i-file"/></svg>RDAP / WHOIS</a>
+      <a id="tab-onion" href="#onion"><svg><use href="#i-onion"/></svg>Onion</a>
+    </nav>
+    <nav class="subtabs" id="onion-tabs" aria-label="Onion で確認する項目" hidden>
+      <a href="#onion">ページ画像</a>
+      <a href="#validate">アドレス検証</a>
+      <a href="#status">登録先の応答</a>
+    </nav>
+    <form id="preview" method="post" autocomplete="off" novalidate hidden>
+      <div class="entry">
+        <div class="field">
+          <label class="sr" for="onion-url">Onion ページの URL</label>
+          <svg class="search"><use href="#i-onion"/></svg>
+          <input id="onion-url" type="text" placeholder="http://….onion/" inputmode="url" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" maxlength="2048" required aria-describedby="preview-help">
+          <button type="button" class="icon" id="clear-url" aria-label="URL と画像を消去" hidden><svg><use href="#i-close"/></svg></button>
+        </div>
+        <button id="preview-submit" class="primary"><span>画像で確認</span><svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <div id="preview-help"><p>公開された Onion v3 の URL を入力してください。ボタンを押すと URL が NameMux に送信され、Tor 経由でページを取得します。</p>
+      <p>HTTP と HTTPS の標準ポートに対応。JavaScript、外部の画像・CSS、転送先の読み込みは無効です。</p></div>
+      <p id="preview-error" class="error" hidden role="alert"></p>
+    </form>
+    <form id="lookup" autocomplete="off" method="post" novalidate>
+      <div class="entry">
+        <div class="field">
+          <label id="label" for="query" class="sr">ドメイン名</label>
+          <svg class="search"><use href="#i-search"/></svg>
+          <input id="query" type="text" placeholder="ドメイン名を入力（例：example.org）" spellcheck="false" autocomplete="off" autocapitalize="none" autocorrect="off" maxlength="1024" required aria-describedby="hint">
+          <button type="button" class="icon" id="clear" aria-label="入力を消去" hidden><svg><use href="#i-close"/></svg></button>
+          <div class="type" id="type-wrap">
+            <select id="type" aria-label="DNS レコードの種類">
+              <option>A</option><option>AAAA</option><option>CNAME</option><option>MX</option><option>NS</option>
+              <option>SOA</option><option>TXT</option><option>CAA</option><option>SRV</option><option>PTR</option>
+              <option>HTTPS</option><option>SVCB</option><option>DS</option><option>DNSKEY</option><option>DNAME</option>
+              <option>NAPTR</option><option>SSHFP</option><option>TLSA</option><option>URI</option><option>LOC</option>
+            </select>
+            <svg><use href="#i-down"/></svg>
+          </div>
+        </div>
+        <button id="submit" class="primary"><span>照会する</span><svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="options" id="dns-options">
+        <span id="resolver-label">照会先</span>
+        <div class="choices" role="group" aria-labelledby="resolver-label">
+          <button type="button" data-resolver="compare" aria-pressed="true"><svg><use href="#i-compare"/></svg>両方を比較</button>
+          <button type="button" data-resolver="cloudflare" aria-pressed="false">Cloudflare</button>
+          <button type="button" data-resolver="google" aria-pressed="false">Google</button>
+        </div>
+      </div>
+      <div class="options" id="registry-options" hidden>
+        <span id="source-label">取得方法</span>
+        <div class="choices" role="group" aria-labelledby="source-label">
+          <button type="button" data-source="auto" aria-pressed="true">自動</button>
+          <button type="button" data-source="rdap" aria-pressed="false">RDAP</button>
+          <button type="button" data-source="whois" aria-pressed="false">WHOIS</button>
+        </div>
+      </div>
+      <div class="options" id="onion-options" hidden>
+        <span id="validation-label">検証方法</span>
+        <div class="choices" role="group" aria-labelledby="validation-label">
+          <button type="button" data-validation="local" aria-pressed="true"><svg><use href="#i-shield"/></svg>端末内</button>
+          <button type="button" data-validation="server" aria-pressed="false">MCP に送信</button>
+        </div>
+      </div>
+      <p id="hint">A はドメインに対応する IPv4 アドレスを調べます。</p>
+      <p id="error" class="error" role="alert" hidden></p>
+    </form>
+  <section id="tor" hidden aria-labelledby="tor-heading">
+    <h2 id="tor-heading">Tor 経由の応答確認</h2>
+    <div class="box tor-body">
+      <p>管理者が登録したサービスに限り、サーバーから Tor 経由で応答を確認します。一覧からサービス名を選んでください。</p>
+      <div class="tor-row">
+        <label for="alias">サービス名</label>
+        <select id="alias" disabled><option>確認中</option></select>
+        <button class="primary" id="check" disabled>応答を確認</button>
+      </div>
+      <p id="tor-status" role="status"></p>
+    </div>
+  </section>
+  </section>
+  <div id="progress" class="notice" role="status" hidden></div>
+  <section id="results" aria-labelledby="heading" tabindex="-1" hidden>
+    <div class="section-head"><h2 id="heading">照会結果</h2><button id="dismiss"><svg><use href="#i-close"/></svg>閉じる</button></div>
+    <div id="answer"></div>
+    <details class="json box"><summary>JSON を表示</summary><div><button id="copy-json"><svg><use href="#i-copy"/></svg>コピー</button><pre id="raw"></pre></div></details>
+  </section>
+  <section id="examples" aria-labelledby="examples-heading">
+    <h2 id="examples-heading">照会例</h2>
+    <div class="cards">
+      <button data-sample="0"><span class="pic"><svg><use href="#i-globe"/></svg></span><span><b>IP アドレス</b><small>example.org · A</small></span><svg><use href="#i-go"/></svg></button>
+      <button data-sample="1"><span class="pic"><svg><use href="#i-mail"/></svg></span><span><b>メールサーバー</b><small>google.com · MX</small></span><svg><use href="#i-go"/></svg></button>
+      <button data-sample="2"><span class="pic"><svg><use href="#i-server"/></svg></span><span><b>ネームサーバー</b><small>iana.org · NS</small></span><svg><use href="#i-go"/></svg></button>
+    </div>
+  </section>
+  <div class="notice" id="render-progress" role="status" hidden></div>
+  <section id="screenshot" aria-labelledby="preview-title" tabindex="-1" hidden>
+    <div class="section-head"><h2 id="preview-title">ページ画像</h2>
+      <button type="button" id="close-picture"><svg><use href="#i-close"/></svg>画像を消去</button>
+    </div>
+    <div class="box capture">
+      <div class="capture-head"><p id="capture-meta"></p><button type="button" id="expand" class="outline">拡大表示</button></div>
+      <button type="button" id="open-picture" aria-label="ページ画像を拡大"><img id="picture" width="1200" height="800" alt="Tor 経由で取得したページ上部の画像"></button>
+      <p class="note" id="capture-note"></p>
+    </div>
+  </section>
+  <p class="privacy"><svg><use href="#i-shield"/></svg><span id="privacy">照会先にドメイン名が送信されます。公開されている名前だけを入力してください。</span></p>
+</main>
+<footer class="wrap">
+  <div>NameMux<span>·</span>MIT License</div>
+  <a href="https://github.com/TakashiSasaki/namemux-mcp" target="_blank" rel="noopener noreferrer">GitHub <svg><use href="#i-go"/></svg></a>
+</footer>
+<dialog id="mcp-dialog" aria-labelledby="connect-title">
+  <div class="dialog-top"><h2 id="connect-title">MCP 接続</h2><button class="icon close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button></div>
+  <p>Streamable HTTP に対応したクライアントにこの URL を登録します。API キーやログインは不要です。</p>
+  <div class="copy-row"><code id="endpoint">/mcp</code><button class="icon" id="copy-url" aria-label="接続先をコピー"><svg><use href="#i-copy"/></svg></button></div>
+  <h3>クライアント設定例</h3><pre id="config"></pre>
+  <div class="actions"><button class="outline" id="copy-config"><svg><use href="#i-copy"/></svg>設定をコピー</button><button id="test" class="primary">接続テスト</button></div>
+  <p role="status" id="test-result"></p>
+  <p class="small">ツールの引数と使い分けは、接続後にリソース <code>namemux://guide</code> から読めます。</p>
+</dialog>
+<dialog id="help-dialog" aria-labelledby="help-title">
+  <div class="dialog-top"><h2 id="help-title">使い方</h2><button class="icon close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button></div>
+  <h3>DNS 照会</h3>
+  <p>調べたい名前とレコードの種類を選びます。逆引きは PTR を選び、公開 IP アドレスを入力してください。「両方を比較」ではレコードの順序と TTL を除いて比較します。両方とも名前が存在しない場合でも、判定は一致です。</p>
+  <h3>RDAP / WHOIS</h3>
+  <p>登録対象のドメインを特定し、登録事業者や日付、ネームサーバーを表示します。取得できる項目は登録機関によって異なります。自動では HTTPS で照会できる RDAP の登録先がない場合のみ平文の WHOIS を使います。</p>
+  <h3>Onion</h3>
+  <p>「ページ画像」は入力した URL に Tor 経由で1回だけ GET し、HTML と埋め込みのスタイルをオフラインで描画します。画像はページ上部の 1200 × 800 ピクセルです。HTML は 512 KiB までで、別ページへの転送には従いません。認証情報や非公開リンクは入力しないでください。</p>
+  <p>「アドレス検証」は v3 の文字種、バージョンとチェックサムを検証します。初期設定では端末内で処理します。形式が正しくても接続できるとは限りません。Tor 経由の応答確認は一覧にあるサービスのみが対象です。</p>
+  <h3>データの扱い</h3>
+  <p>この画面は照会内容を履歴に保存しません。DNS と登録情報はサーバーのメモリで一時的に再利用します。通信先や MCP クライアントに照会内容が記録される場合があります。</p>
+</dialog>
+<dialog id="install-dialog" aria-labelledby="install-title">
+  <div class="dialog-top"><h2 id="install-title">NameMux をインストール</h2><button class="icon close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button></div>
+  <p>ブラウザのメニューから「アプリをインストール」または「ホーム画面に追加」を選びます。iPhone・iPad では Safari の共有メニューから追加できます。</p>
+  <p>オフラインでは Onion アドレスを端末内で検証できます。照会結果は保存しません。</p>
+</dialog>
+<dialog id="picture-dialog" aria-label="ページ画像の拡大表示">
+  <div class="dialog-top"><h2>ページ画像</h2><button class="icon close" aria-label="閉じる"><svg><use href="#i-close"/></svg></button></div>
+  <div class="picture-scroll"><img id="large-picture" alt="Tor 経由で取得したページ画像の原寸表示"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

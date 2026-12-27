@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) · [MCP client guide](docs/guide.md) · [MIT License](LICENSE)
 
-NameMux is a read-only [Model Context Protocol](https://modelcontextprotocol.io/) server for public DNS, domain registration and Tor v3 onion addresses. It runs as one Go binary. The default transport is stdio. No API key, database or Tor process is needed for DNS, registration or offline address validation.
+NameMux is a read-only [Model Context Protocol](https://modelcontextprotocol.io/) server for public DNS, domain registration and Tor v3 onion addresses. The server is a single Go binary. A [Japanese web app](docs/web.md) and an isolated image renderer are optional. The default transport is stdio. No API key, database or Tor process is needed for DNS, registration or offline address validation.
 
 For example, when reviewing a web deployment, use `dns_compare` to see what two public resolvers return. Check each answer against the intended address. A successful DNS lookup alone cannot tell you whether HTTPS or the application works.
 
@@ -36,7 +36,7 @@ Point your MCP client at the absolute path to the executable. For clients that u
 
 The client starts the process and communicates over stdin and stdout. For an offline check, list the tools, read `namemux://guide` and call `onion_service_status` with `{}`. An unconfigured server returns `{"status":"disabled"}`.
 
-## Five tools
+## Five default tools and an optional preview
 
 | Tool | Example arguments | What to look for |
 |---|---|---|
@@ -46,7 +46,7 @@ The client starts the process and communicates over stdin and stdout. For an off
 | `onion_validate` | `{"address":"invalid.onion"}` | A local format, version and checksum check. The example intentionally returns `valid: false` |
 | `onion_service_status` | `{}` or `{"alias":"docs"}` | Configured aliases, or an HTTP status through local Tor for one configured service |
 
-The tools return MCP structured content and equivalent JSON text. See the [client guide](docs/guide.md) for status codes and examples. The binary embeds this Markdown as `namemux://guide`.
+The five default tools return MCP structured content and equivalent JSON text. With a [preview worker](renderer/README.md), `onion_preview` accepts one public onion `url` and returns structured metadata and an MCP image block when rendering succeeds. See the [client guide](docs/guide.md) for status codes and examples. The binary embeds this Markdown as `namemux://guide`.
 
 ### DNS
 
@@ -81,6 +81,12 @@ namemux-mcp -tor-socks 127.0.0.1:9050 \
 
 Repeat `-onion` for more aliases. Use `-tor-socks unix:/absolute/path/to/socket` for a Unix socket. Hostname files are read at startup. Tool callers can choose only an alias. For a status check the SOCKS proxy receives the hostname and NameMux issues `HEAD /` on port 80 with a 45-second deadline. There is no direct connection fallback, redirect following or response body in the result.
 
+## Web app and public MCP endpoint
+
+The [web app](docs/web.md) is installable and uses the same origin's anonymous `/mcp` endpoint. Run the Go server with `-public-origin https://names.example.org` behind a TLS reverse proxy and a service-manager-provided Unix socket. This is a separate transport from the authenticated local listener below.
+
+Use **Onion → アドレス検証** for a check in the browser, including offline. **Onion → ページ画像** sends one v3 HTTP(S) URL to the server for a GET through Tor when `-preview-socket` is configured. Supply only public URLs. The server receives the path and query. The offline worker renders the first 1200 × 800 pixels of HTML with inline styles. Standard ports only, no redirects, scripts or linked assets. The maximum HTML size is 512 KiB. Previews run one at a time, with at least six seconds between starts.
+
 ## Optional loopback HTTP
 
 For a local client that supports Streamable HTTP and custom request headers, create a private bearer token file. On a Unix-like system with OpenSSL, run the following in a trusted shell.
@@ -98,7 +104,7 @@ Use `http://127.0.0.1:8765/mcp` and set `Authorization: Bearer <token>` through 
 
 - Only send public DNS questions. Resolvers see the full query, and the system resolver can see the endpoint hostnames. NameMux rejects normalized [`.onion` names](https://www.rfc-editor.org/rfc/rfc7686.html#section-2) before DNS or registry requests. MCP clients and their logs may retain arguments.
 - Lookup results live in process memory. Up to 256 DNS entries are reused for the shortest applicable TTL, capped at five minutes for positive answers and one minute for SOA-backed negative answers. HTTP age and cache controls can shorten the duration. Up to 128 registration results are reused for ten minutes. Registry discovery data lasts up to a day. Concurrent identical lookups share the in-flight request.
-- The per-process limits for uncached lookups are three DNS requests per second with a burst of eight, one registration per two seconds with a burst of four, and one Tor check per five seconds with a burst of two. A cold comparison uses two DNS requests.
+- The per-process limits for uncached lookups are three DNS requests per second with a burst of eight, one registration per two seconds with a burst of four, and one fixed Tor alias check per five seconds with a burst of two. A cold comparison uses two DNS requests.
 - Registries and DNS records may contain untrusted text. Treat results as data. The server never runs commands from responses.
 
 ## Development
@@ -108,6 +114,7 @@ go mod verify
 go test ./...
 go test -race ./...
 go vet ./...
+node --test scripts/web.test.mjs  # Node.js 22+
 ```
 
 Tests use local fixtures, an in-memory MCP session, loopback HTTP and a simulated SOCKS5 server. Once modules are available, the tests need no external DNS, registry or Tor connectivity. The race detector requires a supported platform and cgo.

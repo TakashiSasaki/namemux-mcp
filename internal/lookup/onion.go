@@ -76,8 +76,8 @@ type OnionServices struct {
 
 var aliasRE = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
 
-// NewOnionServices accepts operator configuration only. Tool calls can never
-// supply a socket, a destination, HTTP headers, a path or a hostname file.
+// NewOnionServices configures the Tor connection and the fixed service aliases.
+// Only the optional preview tool accepts a URL, with its own validation.
 func NewOnionServices(entries []string, socks string) (*OnionServices, error) {
 	services := &OnionServices{hosts: map[string]string{}, limit: rate.NewLimiter(rate.Every(5*time.Second), 2)}
 	for _, value := range entries {
