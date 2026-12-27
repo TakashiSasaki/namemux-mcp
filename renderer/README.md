@@ -8,6 +8,8 @@ The Go process validates the address, sends one GET over the configured Tor SOCK
 
 ## Worker setup
 
+See the [Linux setup guide in Japanese](../docs/onion-deployment.ja.md) for example systemd units, Tor client settings, Chromium isolation and verification.
+
 - Provision a root-owned Python environment with the Playwright Python package and a compatible Chromium headless shell. The tested Playwright version is 1.64.1. Set `NAMEMUX_CHROMIUM` to the absolute path to the browser. Keep both patched. Install fonts for the languages you expect.
 - Use a protected Unix stream socket on the local host. Only NameMux should be able to connect. For systemd, use `Accept=yes` and `MaxConnections=1`. The matching template service uses `StandardInput=socket`, `StandardOutput=socket`, `StandardError=journal` and an absolute path to Python with `-IB /absolute/path/to/render.py`.
 - Give the worker an empty, bounded, temporary writable home. Use a private network namespace, restrict address families to `AF_UNIX`, hide host sockets, application files and secrets, and remove capabilities. Use no-new-privileges, read-only system files, no core dumps and a private temp filesystem. The Chromium sandbox needs working user namespaces. Never disable its sandbox to fix startup.

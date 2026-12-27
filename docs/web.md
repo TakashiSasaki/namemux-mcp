@@ -4,6 +4,8 @@ The optional Japanese web interface and the public MCP transport use one HTTPS o
 
 ## Deployment
 
+The Japanese [Linux deployment guide](deployment.ja.md) includes complete Caddy and systemd examples, verification requests and rollback steps. Add [Tor and an offline preview worker](onion-deployment.ja.md) only if needed. Operators hosting their own onion service can follow the [separate key backup guide](onion-key-backup.ja.md). NameMux never needs an onion service private key.
+
 1. Build the Go binary and the static files from the same revision. Set the origin to the lowercase HTTPS hostname without a trailing slash or a port.
 
    ```sh
@@ -13,7 +15,7 @@ The optional Japanese web interface and the public MCP transport use one HTTPS o
 
    The output directory must be new. The build sets the absolute app ID in `related_applications` for [installed app detection](https://developer.chrome.com/docs/capabilities/get-installed-related-apps). No package manager or build service is needed to serve the checked-in assets.
 
-2. Use a service manager with socket activation. Supply one listening Unix stream socket on file descriptor 3 with `LISTEN_FDS=1` and `LISTEN_PID` matching the service's PID. A systemd `.socket` unit can use `ListenStream=/run/namemux.sock`, `Accept=no`, `SocketMode=0600` and `SocketUser` set to the proxy user. The matching service starts the executable with `-public-origin https://names.example.org`. Run it unprivileged. This mode intentionally requires no login or API key. Do not combine it with `-listen` or `-token-file`.
+2. Use a service manager with socket activation. Supply one listening Unix stream socket on file descriptor 3 with `LISTEN_FDS=1` and `LISTEN_PID` matching the service's PID. A systemd `.socket` unit can use `ListenStream=/run/namemux-mcp.sock`, `Accept=no`, `SocketMode=0600` and `SocketUser` set to the proxy user. The matching service starts the executable with `-public-origin https://names.example.org`. Run it unprivileged. This mode intentionally requires no login or API key. Do not combine it with `-listen` or `-token-file`.
 3. Serve only the generated web root at `/` on that origin. Serve the manifest as `application/manifest+json`, JavaScript as `text/javascript` or `application/javascript`, and use `Cache-Control: no-cache` for static content. Keep `/sw.js` at the origin root. Avoid rewrites to the HTML page for missing paths.
 4. Forward exactly `/mcp` (no query) to the Unix socket. Preserve Host and Origin, including the absence of Origin for non-browser clients. Strip inbound cookies and authorization. Do not add CORS permissions, cache results, log request bodies, or put tool arguments in URLs. Set an upstream response timeout of at least 60 seconds. Limit bodies to 64 KiB. The server accepts up to 32 concurrent MCP requests and enforces per-tool limits.
 5. Verify `initialize`, `notifications/initialized`, `tools/list` and `resources/read` for `namemux://guide`. A plain GET to `/mcp` returns HTTP 405. Use the **MCP 接続** dialog to check the advertised version and tools from the page.

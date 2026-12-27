@@ -1,6 +1,6 @@
 # NameMux
 
-[日本語](README.ja.md) · [MCP client guide](docs/guide.md) · [MIT License](LICENSE)
+[日本語](README.ja.md) · [MCP client guide](docs/guide.md) · [Deployment](docs/web.md) · [MIT License](LICENSE)
 
 NameMux is a read-only [Model Context Protocol](https://modelcontextprotocol.io/) server for public DNS, domain registration and Tor v3 onion addresses. The server is a single Go binary. A [Japanese web app](docs/web.md) and an isolated image renderer are optional. The default transport is stdio. No API key, database or Tor process is needed for DNS, registration or offline address validation.
 
@@ -82,6 +82,8 @@ namemux-mcp -tor-socks 127.0.0.1:9050 \
 Repeat `-onion` for more aliases. Use `-tor-socks unix:/absolute/path/to/socket` for a Unix socket. Hostname files are read at startup. Tool callers can choose only an alias. For a status check the SOCKS proxy receives the hostname and NameMux issues `HEAD /` on port 80 with a 45-second deadline. There is no direct connection fallback, redirect following or response body in the result.
 
 ## Web app and public MCP endpoint
+
+For a worked Linux deployment, see the Japanese guides to [Caddy and systemd](docs/deployment.ja.md), [optional Tor and Chromium workers](docs/onion-deployment.ja.md) and [onion service key backups](docs/onion-key-backup.ja.md).
 
 The [web app](docs/web.md) is installable and uses the same origin's anonymous `/mcp` endpoint. Run the Go server with `-public-origin https://names.example.org` behind a TLS reverse proxy and a service-manager-provided Unix socket. This is a separate transport from the authenticated local listener below.
 

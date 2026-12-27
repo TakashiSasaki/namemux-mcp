@@ -1,6 +1,6 @@
 # NameMux
 
-[English](README.md) · [MCPクライアント向けガイド](docs/guide.md) · [MIT License](LICENSE)
+[English](README.md) · [MCPクライアント向けガイド](docs/guide.md) · [デプロイ手順](docs/deployment.ja.md) · [MIT License](LICENSE)
 
 NameMux は公開DNS、ドメイン登録情報、Tor v3 の Onion アドレスを扱う読み取り専用の [MCP](https://modelcontextprotocol.io/) サーバーです。サーバーは Go の実行ファイル1つで動きます。必要に応じて [Web アプリ](docs/web.md)と画像生成用の独立したプロセスを追加できます。標準の接続方法は stdio です。DNS照会、登録情報の取得、Onion アドレスの形式検証には API キーも Tor の起動も必要ありません。
 
@@ -86,7 +86,11 @@ namemux-mcp -tor-socks 127.0.0.1:9050 \
 
 ## Web アプリと公開 MCP
 
-[Web アプリの配置方法](docs/web.md)に従って、HTTPS のリバースプロキシとサービス管理機構から受け取る Unix ソケットを用意し、`-public-origin https://names.example.org` を指定します。Web アプリは同じホストの `/mcp` にログイン不要で接続します。公開用の設定は、後述する認証付きのローカル HTTP と分けてください。
+Web アプリは同じホストの `/mcp` にログイン不要で接続します。公開用の設定は、後述する認証付きのローカル HTTP と分けてください。
+
+- [Caddy と systemd で公開する](docs/deployment.ja.md) では、ビルド、Unix ソケット、HTTPS、PWA、疎通確認、更新と切り戻しを説明します。
+- [Tor とページ画像を追加する](docs/onion-deployment.ja.md) では、登録先の応答確認と画像生成を個別に設定できます。
+- [Onion サービスの鍵を保護する](docs/onion-key-backup.ja.md) は、サービスを自分で運用する場合の保管と復旧の手引きです。NameMux に秘密鍵を渡す必要はありません。
 
 ヘッダーからインストールできます。インストールを確認できる環境では「✓ インストール済み」と表示されます。オフラインでも「Onion → アドレス検証」の端末内検証を利用できます。照会結果や画像はオフライン用のキャッシュに含めません。
 
