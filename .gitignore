@@ -1,0 +1,12 @@
+/namemux
+/namemux.exe
+/namemux-mcp
+/namemux-mcp.exe
+/bin/
+*.test
+*.out
+*.prof
+.env
+.env.*
+.onion-services*
+.DS_Store
