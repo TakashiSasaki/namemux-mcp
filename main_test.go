@@ -22,7 +22,7 @@ func testServer(t *testing.T) *mcp.Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newServer(svc)
+	return newServer(svc, "")
 }
 
 func checkClient(t *testing.T, ctx context.Context, transport mcp.Transport) {
@@ -34,7 +34,7 @@ func checkClient(t *testing.T, ctx context.Context, transport mcp.Transport) {
 	}
 	defer cs.Close()
 	info := cs.InitializeResult().ServerInfo
-	if info.Name != "namemux-mcp" || info.Version != version {
+	if info.Name != "namemux" || info.Title != "NameMux DNS & Domain Registration" || info.Version != version {
 		t.Fatalf("server info = %+v", info)
 	}
 	list, err := cs.ListTools(ctx, nil)
@@ -213,6 +213,21 @@ func TestLocalSettings(t *testing.T) {
 	for _, args := range [][]string{{"-listen", "127.0.0.1:8000"}, {"-listen", "0.0.0.0:8080", "-token-file", path}, {"-token-file", path}, {"-onion", "bad"}, {"extra"}} {
 		if err := run(t.Context(), args); err == nil {
 			t.Errorf("accepted %v", args)
+		}
+	}
+}
+
+func TestPublicMetadataOrigin(t *testing.T) {
+	const base = "https://example.org/"
+	for _, origin := range []string{"https://example.org", base} {
+		info := serverIdentity(origin)
+		if info.WebsiteURL != base || len(info.Icons) != 2 || !strings.HasPrefix(info.Icons[0].Source, base+"icons/icon-512.png") || !strings.HasPrefix(info.Icons[1].Source, base+"favicon.svg") {
+			t.Fatalf("invalid public metadata: %+v", info)
+		}
+	}
+	for _, bad := range []string{"", "http://example.org/", "https://name@example.org", "https://example.org/mcp", "https://example.org/?key=value"} {
+		if info := serverIdentity(bad); len(info.Icons) > 0 || info.WebsiteURL != serverIdentity("").WebsiteURL {
+			t.Fatalf("accepted invalid root %q", bad)
 		}
 	}
 }
