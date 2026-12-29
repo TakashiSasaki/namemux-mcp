@@ -53,8 +53,9 @@ func serverIdentity(origin string) *mcp.Implementation {
 		return info
 	}
 	info.WebsiteURL = "https://" + u.Host + "/"
+	// Each public icon uses the first 12 hex digits of its own SHA-256.
 	info.Icons = []mcp.Icon{
-		{Source: info.WebsiteURL + "icons/icon-512.png?v=4c86d042be2c", MIMEType: "image/png", Sizes: []string{"512x512"}},
+		{Source: info.WebsiteURL + "icons/icon-512.png?v=787ae33186f8", MIMEType: "image/png", Sizes: []string{"512x512"}},
 		{Source: info.WebsiteURL + "favicon.svg?v=4c86d042be2c", MIMEType: "image/svg+xml", Sizes: []string{"any"}},
 	}
 	return info

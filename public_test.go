@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -120,7 +122,7 @@ func TestAnonymousStreamableUnix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler, err := publicHandler(testServer(t), testOrigin)
+	handler, err := publicHandler(testServerAt(t, testOrigin), testOrigin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +133,21 @@ func TestAnonymousStreamableUnix(t *testing.T) {
 	}}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport}
-	checkClient(t, ctx, &mcp.StreamableClientTransport{Endpoint: "http://names.example.org/mcp", HTTPClient: client, DisableStandaloneSSE: true, MaxRetries: -1})
+	info := checkClient(t, ctx, &mcp.StreamableClientTransport{Endpoint: "http://names.example.org/mcp", HTTPClient: client, DisableStandaloneSSE: true, MaxRetries: -1})
+	if info.WebsiteURL != testOrigin+"/" || len(info.Icons) != 2 {
+		t.Fatalf("unexpected public serverInfo: %+v", info)
+	}
+	for i, path := range []string{"icons/icon-512.png", "favicon.svg"} {
+		data, err := os.ReadFile(filepath.Join("web", path))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(data)
+		want := fmt.Sprintf("%s/%s?v=%x", testOrigin, path, sum[:6])
+		if got := info.Icons[i].Source; got != want {
+			t.Errorf("MCP icon URL = %q, want %q", got, want)
+		}
+	}
 	cancel()
 	if err := <-done; err != nil {
 		t.Fatal(err)

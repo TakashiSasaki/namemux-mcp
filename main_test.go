@@ -18,14 +18,19 @@ import (
 
 func testServer(t *testing.T) *mcp.Server {
 	t.Helper()
+	return testServerAt(t, "")
+}
+
+func testServerAt(t *testing.T, origin string) *mcp.Server {
+	t.Helper()
 	svc, err := lookup.NewOnionServices(nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return newServer(svc, "")
+	return newServer(svc, origin)
 }
 
-func checkClient(t *testing.T, ctx context.Context, transport mcp.Transport) {
+func checkClient(t *testing.T, ctx context.Context, transport mcp.Transport) *mcp.Implementation {
 	t.Helper()
 	client := mcp.NewClient(&mcp.Implementation{Name: "namemux-test", Version: "1.0.0"}, nil)
 	cs, err := client.Connect(ctx, transport, nil)
@@ -95,6 +100,7 @@ func checkClient(t *testing.T, ctx context.Context, transport mcp.Transport) {
 			t.Errorf("%s echoed address", name)
 		}
 	}
+	return info
 }
 
 func TestInMemoryMCP(t *testing.T) {

@@ -207,6 +207,8 @@ names.example.org {
 		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; manifest-src 'self'; worker-src 'self'"
 		header /manifest.webmanifest >Content-Type "application/manifest+json"
 		header /sw.js Service-Worker-Allowed "/"
+		header /favicon.svg Cross-Origin-Resource-Policy cross-origin
+		header /icons/icon-512.png Cross-Origin-Resource-Policy cross-origin
 		file_server
 	}
 
@@ -222,6 +224,8 @@ caddy validate --adapter caddyfile --config "$stage/namemux.caddy"
 sudo install -d -m 0755 /etc/caddy/sites
 sudo install -m 0644 "$stage/namemux.caddy" /etc/caddy/sites/namemux.caddy
 ```
+
+MCP が案内する公開アイコン2点は、別のサイトで動くクライアントでも画像として表示できるようにします。ほかの静的ファイルは `same-origin` のままです。`/mcp` に CORS の許可は加えません。
 
 初回は `sudoedit /etc/caddy/Caddyfile` で、次の1行を**サイトブロックの外に1回だけ**追加します。既存の `import` がこのファイルを読み込む場合は追加不要です。バックアップは `import` の対象外に置きます。
 
@@ -245,6 +249,8 @@ systemctl is-active caddy.service
 curl -fsS -o /dev/null -w 'HTTPS / → %{http_code}\n' "$origin/"
 curl -fsS "$origin/manifest.webmanifest" | python3 -m json.tool
 curl -fsSI "$origin/sw.js"
+curl -fsSI "$origin/favicon.svg"
+curl -fsSI "$origin/icons/icon-512.png"
 curl -sS -o /dev/null -w 'GET /mcp → %{http_code}\n' "$origin/mcp"
 
 namemux_rpc() {
@@ -258,7 +264,9 @@ namemux_rpc --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"pro
   python3 -m json.tool
 ```
 
-`result.serverInfo` と `result.protocolVersion` を確認します。次の `proto` は返された値にそろえます。初期化完了の通知には HTTP 202 が返ります。
+`result.serverInfo.websiteUrl` が自分のサイトを指し、`icons` の各 `src` が HTTP 200 と `Cross-Origin-Resource-Policy: cross-origin` を返すことを確認します。`/sw.js` は `same-origin` です。アイコンを変更するときは、各ファイルの SHA-256 の先頭12桁を `main.go` の対応する `?v=` に設定して再ビルドします。`go test ./...` でファイルと初期化応答の一致を検証できます。
+
+次の `proto` は `result.protocolVersion` の値にそろえます。初期化完了の通知には HTTP 202 が返ります。
 
 ```bash
 proto=2025-11-25
